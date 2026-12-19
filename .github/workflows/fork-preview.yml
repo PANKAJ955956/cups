@@ -1,0 +1,35 @@
+name: Review CUPS PR 1909 on fork Pages
+on:
+  push:
+    branches: [preview/pr-1909]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  preview:
+    if: github.repository == 'PANKAJ955956/cups'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 8a39a95230269d8a86ffe86e9865c8f9c35d0bca
+          persist-credentials: false
+      - run: python3 _tools/prepare.py .
+      - uses: actions/jekyll-build-pages@v1
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/deploy-pages@v4
+        id: publish
+      - name: Verify public preview
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors https://pankaj955956.github.io/cups/ -o /tmp/home
+          grep -q 'An OpenPrinting project' /tmp/home
+          curl -fsSL https://pankaj955956.github.io/cups/search.json | python3 -c "import json,sys; assert any('lpstat' in d['title'] for d in json.load(sys.stdin))"
